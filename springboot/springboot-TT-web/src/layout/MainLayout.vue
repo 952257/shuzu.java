@@ -118,6 +118,7 @@ import { ElMessage } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import http from "@/api/http";
 import { getCommunityId, setCommunityId } from "@/utils/community";
+import { isAppSleeping, onAppSleepChange } from "@/utils/appSleep";
 import { catalogs, catalogOf, quickMenus } from "./menus";
 
 const router = useRouter();
@@ -134,12 +135,27 @@ const searchCode = ref("1-1-101");
 const activeCatalog = ref("community");
 const tabs = ref([{ path: "/home", title: "首页" }]);
 let timer;
+let offSleep;
 
 const currentCatalog = computed(() => catalogs.find((c) => c.id === activeCatalog.value) || catalogs[0]);
 const isSettings = computed(() => ["/settings", "/password", "/logs"].includes(route.path));
 
 const tick = () => {
   now.value = new Date().toLocaleString("zh-CN", { hour12: false });
+};
+
+const stopClock = () => {
+  if (timer) {
+    clearInterval(timer);
+    timer = 0;
+  }
+};
+
+const startClock = () => {
+  stopClock();
+  if (isAppSleeping()) return;
+  tick();
+  timer = setInterval(tick, 1000);
 };
 
 const selectCatalog = (cat) => {
@@ -206,12 +222,18 @@ watch(
 );
 
 onMounted(async () => {
-  tick();
-  timer = setInterval(tick, 1000);
+  startClock();
+  offSleep = onAppSleepChange((asleep) => {
+    if (asleep) stopClock();
+    else startClock();
+  });
   const res = await http.get("/community.listCommunitys", { params: { page: 1, row: 50 } });
   communities.value = res.data || [];
 });
-onUnmounted(() => clearInterval(timer));
+onUnmounted(() => {
+  stopClock();
+  if (offSleep) offSleep();
+});
 
 const switchCommunity = (id) => {
   setCommunityId(id);

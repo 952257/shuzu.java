@@ -5,7 +5,10 @@ import "element-plus/dist/index.css";
 import * as ElementPlusIconsVue from "@element-plus/icons-vue";
 import App from "./App.vue";
 import router from "./router";
+import { initAppSleep } from "./utils/appSleep";
 import "./style.css";
+
+initAppSleep();
 
 const app = createApp(App);
 app.use(router);

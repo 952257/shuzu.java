@@ -42,6 +42,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import http from "@/api/http";
 import { getCommunityId } from "@/utils/community";
+import { isAppSleeping, onAppSleepChange } from "@/utils/appSleep";
 
 const stats = ref({});
 const summary = ref({});
@@ -49,13 +50,32 @@ const work = ref({});
 const community = ref(null);
 const now = ref("");
 let timer;
+let offSleep;
 
-onMounted(async () => {
-  const tick = () => {
-    now.value = new Date().toLocaleString("zh-CN", { hour12: false });
-  };
+const tick = () => {
+  now.value = new Date().toLocaleString("zh-CN", { hour12: false });
+};
+
+const stopClock = () => {
+  if (timer) {
+    clearInterval(timer);
+    timer = 0;
+  }
+};
+
+const startClock = () => {
+  stopClock();
+  if (isAppSleeping()) return;
   tick();
   timer = setInterval(tick, 1000);
+};
+
+onMounted(async () => {
+  startClock();
+  offSleep = onAppSleepChange((asleep) => {
+    if (asleep) stopClock();
+    else startClock();
+  });
   const cid = getCommunityId();
   const [s, c, f, w] = await Promise.all([
     http.get("/dashboard.stats", { params: { communityId: cid } }),
@@ -68,7 +88,10 @@ onMounted(async () => {
   summary.value = f.data || {};
   work.value = w.data || {};
 });
-onUnmounted(() => clearInterval(timer));
+onUnmounted(() => {
+  stopClock();
+  if (offSleep) offSleep();
+});
 
 const cards = [
   { key: "roomCount", label: "房屋" },

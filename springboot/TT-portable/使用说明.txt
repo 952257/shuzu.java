@@ -1,0 +1,71 @@
+TT 小区物业系统 · 完整移植包
+================================
+
+这个压缩包是从当前电脑抽出的 springboot-TT（后端）和 springboot-TT-web（前端），
+外加当时正在使用的 MySQL 库 TT 的全库备份。
+
+包内目录
+  backend/     后端 Spring Boot，端口 8088（原目录名 springboot-TT）
+  frontend/    前端 Vue 3 + Vite，端口 5173（原目录名 springboot-TT-web）
+  db/TT.sql    TT 数据库全库备份（有这份文件才能把现有数据一起搬走）
+  config/      数据库账号。Mac 改 env.sh，Windows 改 env.ps1
+  mac/         macOS 脚本
+  windows/     Windows 脚本
+
+没有放入 node_modules 和 target。这两项目录跟本机系统绑定，换电脑后由 setup 重新生成。
+
+登录账号：admin / admin
+页面地址：http://localhost:5173
+
+数据库默认：localhost:3306  库名 TT  用户 root  密码 hjx127307
+新电脑密码不一样时，先改 config 里的配置再启动。后端会读取 MYSQL_HOST / MYSQL_PORT / MYSQL_DB / MYSQL_USER / MYSQL_PASSWORD。
+
+
+一、macOS
+--------
+需要已经安装：JDK 17、Maven、Node.js 18+、MySQL 8。
+没有的话可以用 Homebrew：
+
+  brew install openjdk@17 maven node mysql
+
+然后：
+
+  cd mac
+  chmod +x *.sh
+  ./setup.sh --import-db
+  ./start.sh
+
+--import-db 会按 db/TT.sql 重建并覆盖名为 TT 的库。
+停止：./stop.sh
+只检查环境、不导入数据：./setup.sh
+
+
+二、Windows
+----------
+用 PowerShell 进入 windows 目录：
+
+  Set-ExecutionPolicy -Scope Process Bypass
+  .\setup.ps1 -ImportDb
+  .\start.ps1
+
+-ImportDb 会导入 db\TT.sql，并覆盖名为 TT 的库。
+停止：.\stop.ps1
+配置文件：config\env.ps1
+
+如果 setup 没能自动装上 JDK / Maven / Node，按脚本提示用 winget 安装后再跑一次。
+
+
+三、不想用备份、只要空的演示库
+------------------------------
+不要加 --import-db / -ImportDb。手动执行：
+
+  mysql -u root -p < backend/src/main/resources/db/schema.sql
+  mysql -u root -p TT < backend/src/main/resources/db/seed_demo.sql
+
+schema.sql 开头会删除表，只适合空库。
+
+
+四、用 IDEA 打开
+--------------
+后端打开 backend（Maven 项目，启动类 com.tt.TtApplication）。
+前端打开 frontend，先 npm install，再 npm run dev。
